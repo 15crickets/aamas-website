@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rubric-Guided Harness Optimization for Generalizable Multi-Agent Collaboration</title>
+  <meta name="description" content="AAMAS 2026 paper on rubric-guided harness optimization for generalizable multi-agent collaboration." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & tokens ───────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:      #2563eb;   /* blue-600 */
+      --accent-light:#eff6ff;   /* blue-50  */
+      --accent-mid:  #bfdbfe;   /* blue-200 */
+      --text:        #1a1a1a;
+      --muted:       #6b7280;
+      --border:      #e5e7eb;
+      --bg:          #ffffff;
+      --bg-alt:      #f9fafb;
+      --radius:      8px;
+      --max-w:       780px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* ── Layout helpers ───────────────────────────────────── */
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section { padding: 64px 0; }
+    section + section { border-top: 1px solid var(--border); }
+
+    h2 {
+      font-family: 'Lora', serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    h2 .section-num {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      line-height: 28px;
+      text-align: center;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+
+    p { margin-bottom: 1rem; }
+    p:last-child { margin-bottom: 0; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Top bar ──────────────────────────────────────────── */
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .topbar .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .topbar .venue-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-light);
+      color: var(--accent);
+      border: 1px solid var(--accent-mid);
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    .topbar nav { display: flex; gap: 20px; }
+    .topbar nav a { color: var(--muted); font-weight: 500; }
+    .topbar nav a:hover { color: var(--accent); text-decoration: none; }
+
+    /* ── Hero ─────────────────────────────────────────────── */
+    .hero { padding: 72px 0 56px; }
+
+    .hero h1 {
+      font-family: 'Lora', serif;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 28px;
+    }
+
+    .authors {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+
+    .authors .name { color: var(--text); font-weight: 500; }
+    .authors .equal { color: var(--accent); font-size: 0.75em; vertical-align: super; }
+
+    .affiliations {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+
+    .affiliations .aff {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .affiliations .aff-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-mid);
+      flex-shrink: 0;
+    }
+
+    /* ── Link buttons ─────────────────────────────────────── */
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; text-decoration: none; }
+
+    .btn-outline {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--accent-mid);
+    }
+    .btn-outline:hover { background: var(--accent-light); border-color: var(--accent); text-decoration: none; }
+
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* ── Abstract ─────────────────────────────────────────── */
+    .abstract-box {
+      background: var(--bg-alt);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 24px 28px;
+      font-size: 0.97rem;
+      line-height: 1.8;
+      color: var(--text);
+    }
+
+    /* ── Figures ──────────────────────────────────────────── */
+    .figures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 28px;
+    }
+
+    .fig-img--wide {
+      aspect-ratio: 11/4;
+    }
+
+    .fig-img--wide img {
+      object-fit: contain;
+    }
+
+    .figure-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg);
+      transition: box-shadow 0.2s;
+    }
+    .figure-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+    .figure-card .fig-img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: var(--bg-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .figure-card .fig-img img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .figure-card .fig-img .placeholder-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .figure-card .fig-caption {
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .figure-card .fig-caption strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 3px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* ── Future work ──────────────────────────────────────── */
+    .future-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .future-list li {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .future-list li:hover {
+      border-color: var(--accent-mid);
+      background: var(--accent-light);
+    }
+
+    .future-list .fi-icon {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      border: 1px solid var(--accent-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .future-list .fi-body { font-size: 0.95rem; line-height: 1.6; }
+    .future-list .fi-title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+    .future-list .fi-desc { color: var(--muted); font-size: 0.88rem; }
+
+    /* ── BibTeX ───────────────────────────────────────────── */
+    .bibtex-wrap {
+      position: relative;
+    }
+
+    .bibtex-code {
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #374151;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .copy-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); }
+    .copy-btn.copied { color: #16a34a; border-color: #bbf7d0; background: #f0fdf4; }
+
+    /* ── Footer ───────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 600px) {
+      section { padding: 44px 0; }
+      .hero { padding: 48px 0 40px; }
+      .figures-grid { grid-template-columns: 1fr; }
+      .topbar nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ───────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="container">
+    <span class="venue-tag">AAMAS 2026</span>
+    <nav>
+      <a href="#abstract">Abstract</a>
+      <a href="#figures">Figures</a>
+      <a href="#future">Future Work</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ── Hero ─────────────────────────────────────────────── -->
+<header class="hero">
+  <div class="container">
+    <h1>Rubric-Guided Harness Optimization for Generalizable Multi-Agent Collaboration</h1>
+
+    <p class="authors">
+      <span class="name">Vikram Vasudevan</span><span class="equal">†*</span>,&nbsp;
+      <span class="name">Xinyang Li</span><span class="equal">†</span>,&nbsp;
+      <span class="name">Anjir Ahmed Chowdhury</span><span class="equal">†</span>,&nbsp;
+      <span class="name">Chih-Hsuan Yang</span><span class="equal">†</span>,&nbsp;
+      <span class="name">Feng Yan</span>,&nbsp;
+      <span class="name">Rajeev Thakur</span>
+    </p>
+
+    <div class="affiliations">
+      <span class="aff"><span class="aff-dot"></span>Oregon State University</span>
+      <span class="aff"><span class="aff-dot"></span>University of Houston</span>
+      <span class="aff"><span class="aff-dot"></span>Argonne National Laboratory</span>
+    </div>
+
+    <p style="font-family:'Inter',sans-serif;font-size:0.78rem;color:var(--muted);margin-bottom:28px;">
+      <sup>†</sup> Equal contribution &nbsp;·&nbsp; <sup>*</sup> Corresponding author
+    </p>
+
+    <div class="link-row">
+      <!-- Replace href="#" with your actual ArXiv and GitHub URLs -->
+      <a class="btn btn-primary" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        ArXiv
+      </a>
+      <a class="btn btn-outline" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77A5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        Code
+      </a>
+      <a class="btn btn-outline" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ── Abstract ──────────────────────────────────────────── -->
+<section id="abstract">
+  <div class="container">
+    <h2><span class="section-num">1</span>Abstract</h2>
+    <div class="abstract-box">
+      <!-- Paste your abstract here -->
+      <p>
+Large language model (LLM)-based multi-agent systems (MAS) are increasingly employed to solve complex problems across mathematical, scientific, and computational domains. However, effective collaboration is not an inherent capability of pretrained LLMs. Agents may instead exhibit harmful interaction patterns, including redundant communication, failure to incorporate collaborator feedback, and poor role adherence, all of which can undermine the performance of the system as a whole. Harness optimization provides an approach to addressing these issues by iteratively modifying the prompts, tools, memory, and interaction protocols that govern agent behavior, without necessarily changing the underlying models. Existing harness optimization approaches, however, can exhibit inconsistent progress across successive optimization steps, with individual modifications not always resulting in meaningful improvements to system performance. Thus, we propose a rubric-based, message-level evaluation process designed to identify interpretable collaborative behaviors and provide targeted feedback to harness optimization agents, guiding more productive modifications and potentially improving the efficiency of the optimization process. We further investigate whether rubric-guided harness optimization can improve collaborative task performance and whether beneficial interaction patterns generalize across fundamentally different domains. Ultimately, this research aims to advance more structured, interpretable, and systematic methods for evaluating and optimizing interactions in collaborative LLM systems.
+      </p>
+      <p>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Figures ────────────────────────────────────────────── -->
+<section id="figures">
+  <div class="container">
+    <h2><span class="section-num">2</span>Figures</h2>
+
+    <div class="figure-card figure-card--full">
+      <div class="fig-img fig-img--wide">
+        <img src="figures/full_figure.png" alt="Method Comparison" />
+      </div>
+      <div class="fig-caption">
+        <strong>Rubric-Guided vs. Existing Harness Optimization.</strong>
+        Existing harness optimization agents read task outcomes and modify prompts, tools, or interaction protocols in an attempt to improve system performance — but without visibility into the quality of agent-to-agent communication, individual optimization steps can be inconsistent and may even reduce effectiveness. We propose augmenting the metadata available to the harness optimizer with rubric-based collaboration scores derived from message-level evaluations. These scores provide interpretable, targeted feedback on agent communication — capturing dimensions such as logical coherence, role adherence, and non-redundancy — enabling the optimizer to make more deliberate, step-by-step adjustments. The rubric derivation process is iterative and is described in full in the paper.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Future Work ───────────────────────────────────────── -->
+<section id="future">
+  <div class="container">
+    <h2><span class="section-num">3</span>Future Work</h2>
+    <p style="color:var(--muted);font-size:0.95rem;margin-bottom:24px;">
+      Directions we believe this work opens up for the community.
+    </p>
+
+    <ul class="future-list">
+
+      <li>
+        <div class="fi-icon">📏</div>
+        <div class="fi-body">
+          <div class="fi-title">Rubric Reliability and Evaluator Bias</div>
+          <div class="fi-desc">LLM-based evaluators may reward superficially persuasive or verbose messages without accurately gauging their collaborative value — for example, awarding a high score to a detailed Planner message that is nonetheless difficult for an Executor to act on. Establishing rubric reliability requires evaluator agreement studies, sensitivity analyses, and comparisons against downstream task performance across different model families.</div>
+        </div>
+      </li>
+
+      <li>
+        <div class="fi-icon">🏗️</div>
+        <div class="fi-body">
+          <div class="fi-title">Domain and Architecture Dependence</div>
+          <div class="fi-desc">Some rubric subcomponents — such as plan sufficiency for a Planner agent — are inherently role-specific, while others, like logical coherence or non-redundancy, may be more universally correlated with productive collaboration. Identifying which interaction patterns are architecture- or domain-specific versus broadly transferable is an important open research direction.</div>
+        </div>
+      </li>
+
+      <li>
+        <div class="fi-icon">⚠️</div>
+        <div class="fi-body">
+          <div class="fi-title">Optimization Against Meaningless Rubrics</div>
+          <div class="fi-desc">Our approach screens rubric subcomponents by correlation with task success, but correlation does not imply causation — it is possible to optimize for characteristics that do not genuinely improve agent collaboration. A valuable direction is developing efficient methods for identifying rubric subcomponents that causally influence MAS performance, rather than merely covary with it.</div>
+        </div>
+      </li>
+
+    </ul>
+  </div>
+</section>
+
+<!-- ── BibTeX ─────────────────────────────────────────────── -->
+<section id="bibtex">
+  <div class="container">
+    <h2><span class="section-num">4</span>BibTeX</h2>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:16px;">
+      If you find this work useful, please consider citing:
+    </p>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" onclick="copyBibtex(this)">Copy</button>
+      <pre class="bibtex-code" id="bibtex-block">@inproceedings{vasudevan2026rubric,
+  title     = {Rubric-Guided Harness Optimization for Generalizable Multi-Agent Collaboration},
+  author    = {Vasudevan, Vikram and Li, Xinyang and Chowdhury, Anjir Ahmed and Yang, Chih-Hsuan and Yan, Feng and Thakur, Rajeev},
+  booktitle = {Proceedings of the 25th International Conference on Autonomous Agents
+               and Multi-Agent Systems (AAMAS)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/XXXX.XXXXX}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <p>
+      Vikram Vasudevan, Xinyang Li, Anjir Ahmed Chowdhury, Chih-Hsuan Yang, Feng Yan, Rajeev Thakur &mdash; AAMAS 2026
+    </p>
+    <p style="margin-top:6px;">
+      Questions? Contact <a href="mailto:vasudevv@oregonstate.edu">vasudevv@oregonstate.edu</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+  function copyBibtex(btn) {
+    const text = document.getElementById('bibtex-block').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
